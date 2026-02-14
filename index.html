@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Happy Valentine's Day Laura</title>
+
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #f6eaf0;
+  overflow: hidden; /* Blocăm scroll-ul */
+}
+canvas {
+  display: block;
+}
+</style>
+</head>
+
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W, H;
+
+function resize() {
+  // 1. Luăm dimensiunile reale ale ferestrei
+  W = window.innerWidth;
+  H = window.innerHeight;
+
+  // 2. Setăm rezoluția internă dublă pentru claritate (Retina display)
+  canvas.width = W * window.devicePixelRatio;
+  canvas.height = H * window.devicePixelRatio;
+
+  // 3. Spunem CSS-ului să ocupe tot ecranul
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+
+  // 4. Normalizăm sistemul de coordonate
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+
+resize();
+window.addEventListener("resize", resize);
+
+const start = performance.now();
+
+/* ---------- FUNCȚII DE DESENARE ---------- */
+
+function drawHeart(x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath();
+  // Desenăm inima relativ la punctul 0,0 (care e acum x,y)
+  // Folosim curbe Bezier standard pentru o inimă simetrică
+  ctx.moveTo(0, -size / 2); 
+  ctx.bezierCurveTo(size / 2, -size, size, -size / 3, 0, size * 0.8);
+  ctx.bezierCurveTo(-size, -size / 3, -size / 2, -size, 0, -size / 2);
+  
+  ctx.fillStyle = "#d35b8c";
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlower(x, y, r, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + t;
+    ctx.beginPath();
+    ctx.fillStyle = "rgba(230,120,170,0.85)";
+    // Desenăm petalele relativ la 0,0
+    ctx.arc(Math.cos(a) * r, Math.sin(a) * r, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.fillStyle = "#fff0f5";
+  ctx.arc(0, 0, r * 0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- BUCLA DE ANIMAȚIE ---------- */
+
+function draw(t) {
+  const elapsed = (t - start) / 1000;
+
+  // Curățăm ecranul
+  ctx.clearRect(0, 0, W, H);
+
+  // Fundal
+  ctx.fillStyle = "#f6eaf0";
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2; // Centrul orizontal
+  const cy = H / 2; // Centrul vertical
+
+  // --- 1. TEXT (Poziționat la procentaj din înălțime) ---
+  
+  // Fontul se scalează cu lățimea ecranului (max 40px)
+  const titleSize = Math.min(W * 0.08, 40); 
+  const nameSize = Math.min(W * 0.12, 60);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#8a3c6b";
+
+  // Titlul la 20% din înălțime
+  ctx.font = `bold ${titleSize}px serif`;
+  ctx.fillText("Happy Valentine’s Day", cx, H * 0.20);
+
+  // Numele la 28% din înălțime
+  ctx.font = `italic ${nameSize}px serif`;
+  ctx.fillText("Laura", cx, H * 0.28);
+
+  // --- 2. INIMA (Poziționată la 55% din înălțime) ---
+  
+  const pulse = 1 + 0.05 * Math.sin(elapsed * 2.5);
+  // Mărimea inimii este 35% din lățimea ecranului (ca să nu iasă afară)
+  const heartSize = W * 0.35 * pulse; 
+  
+  drawHeart(cx, H * 0.55, heartSize);
+
+  // --- 3. FLORI (Margine) ---
+  
+  const flowerR = Math.min(W, H) * 0.025; // Raza florii e 2.5% din ecran
+  const margin = flowerR * 2.5; // Marginea de siguranță
+
+  // Flori stânga și dreapta
+  const verticalSteps = 8;
+  for(let i=1; i<verticalSteps; i++) {
+     let fy = (H / verticalSteps) * i;
+     drawFlower(margin, fy, flowerR, elapsed + i);      // Stânga
+     drawFlower(W - margin, fy, flowerR, elapsed + i + 1); // Dreapta
+  }
+
+  // Flori sus și jos
+  const horizontalSteps = 5;
+  for(let i=1; i<horizontalSteps; i++) {
+     let fx = (W / horizontalSteps) * i;
+     drawFlower(fx, margin, flowerR, elapsed + i + 2);     // Sus
+     drawFlower(fx, H - margin, flowerR, elapsed + i + 3); // Jos
+  }
+
+  requestAnimationFrame(draw);
+}
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
